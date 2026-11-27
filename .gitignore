@@ -1,12 +1,11 @@
-
 # Dependencies
 node_modules/
 
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
 
-# Python virtual environment (if created)
+# Python virtual environments
 venv/
 .venv/
 __pycache__/

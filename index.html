@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="assetTrackApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AssetTrack | Inventory Management</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body ng-controller="assetController">
+
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">A</div>
+                <div>
+                    <h3>AssetTrack</h3>
+                    <span>Inventory Management</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <p class="sidebar-label">WORKSPACE</p>
+
+                <a href="#dashboard" class="nav-link active">
+                    <span class="nav-icon">▦</span>
+                    Dashboard
+                </a>
+
+                <a href="#inventory" class="nav-link">
+                    <span class="nav-icon">▤</span>
+                    Asset Inventory
+                </a>
+
+                <a href="#registration" class="nav-link" ng-click="showRegistration()">
+                    <span class="nav-icon">＋</span>
+                    Register Asset
+                </a>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-note">
+                    <div class="note-icon">i</div>
+                    <div>
+                        <strong>Asset Management</strong>
+                        <p>Keep your institutional assets organized and monitored.</p>
+                    </div>
+                </div>
+                <p class="sidebar-footer">ASSETTRACK v1.0</p>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Topbar -->
+            <header class="topbar">
+                <div>
+                    <p class="breadcrumb-text">Workspace / Overview</p>
+                    <h2>Inventory Dashboard</h2>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="system-status">
+                        <span class="status-dot"></span>
+                        Inventory System
+                    </span>
+                    <div class="profile-avatar">U</div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+
+                <!-- Welcome Section -->
+                <section class="welcome-section" id="dashboard">
+                    <div>
+                        <p class="eyebrow">INSTITUTIONAL ASSET MANAGEMENT</p>
+                        <h1>Welcome to <span>AssetTrack.</span></h1>
+                        <p class="welcome-description">
+                            Monitor, manage and maintain your institutional equipment
+                            from one centralized dashboard.
+                        </p>
+                    </div>
+
+                    <button class="primary-button" ng-click="showRegistration()">
+                        + Register New Asset
+                    </button>
+                </section>
+
+                <!-- API Loading and Error Messages -->
+                <div class="alert alert-info" ng-if="loading">
+                    Loading inventory data...
+                </div>
+
+                <div class="alert alert-danger" ng-if="apiError">
+                    {{ apiError }}
+                    <button class="btn btn-sm btn-outline-danger ms-2" ng-click="loadAssets()">
+                        Retry
+                    </button>
+                </div>
+
+                <div class="alert alert-success" ng-if="successMessage">
+                    {{ successMessage }}
+                </div>
+
+                <!-- Summary Cards -->
+                <section class="summary-grid">
+
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <span class="summary-label">Total Assets</span>
+                            <div class="summary-icon forest-icon">▤</div>
+                        </div>
+                        <h2>{{ getTotalQuantity() }}</h2>
+                        <p>Units registered</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <span class="summary-label">Available</span>
+                            <div class="summary-icon green-icon">✓</div>
+                        </div>
+                        <h2>{{ getStatusQuantity('Available') }}</h2>
+                        <p>Units ready for use</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <span class="summary-label">Issued</span>
+                            <div class="summary-icon blue-icon">↗</div>
+                        </div>
+                        <h2>{{ getStatusQuantity('Issued') }}</h2>
+                        <p>Units currently issued</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <span class="summary-label">Under Maintenance</span>
+                            <div class="summary-icon orange-icon">⚙</div>
+                        </div>
+                        <h2>{{ getStatusQuantity('Under Maintenance') }}</h2>
+                        <p>Units requiring attention</p>
+                    </div>
+
+                </section>
+
+                <!-- Asset Registration Form -->
+                <section class="form-section" id="registration" ng-show="showForm">
+
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">ASSET DETAILS</p>
+                            <h2>{{ isEditing ? 'Edit Asset' : 'Register New Asset' }}</h2>
+                            <p class="section-description">
+                                Enter the equipment details below.
+                            </p>
+                        </div>
+
+                        <button class="secondary-button" ng-click="cancelForm()">
+                            Close
+                        </button>
+                    </div>
+
+                    <form name="assetForm" ng-submit="saveAsset()" novalidate>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="assetName">Asset Name *</label>
+                                <input
+                                    type="text"
+                                    id="assetName"
+                                    name="assetName"
+                                    class="form-control"
+                                    ng-model="currentAsset.name"
+                                    placeholder="e.g. Dell Laptop"
+                                    required
+                                >
+                                <small class="error-text"
+                                    ng-if="assetForm.assetName.$touched && assetForm.assetName.$error.required">
+                                    Asset name is required.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="assetId">Asset ID *</label>
+                                <input
+                                    type="text"
+                                    id="assetId"
+                                    name="assetId"
+                                    class="form-control"
+                                    ng-model="currentAsset.assetId"
+                                    placeholder="e.g. AST-001"
+                                    ng-pattern="/^[A-Za-z0-9-]+$/"
+                                    required
+                                >
+                                <small class="error-text"
+                                    ng-if="assetForm.assetId.$touched && assetForm.assetId.$error.required">
+                                    Asset ID is required.
+                                </small>
+                                <small class="error-text"
+                                    ng-if="assetForm.assetId.$error.pattern">
+                                    Use only letters, numbers and hyphens.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="category">Category *</label>
+                                <select
+                                    id="category"
+                                    name="category"
+                                    class="form-select"
+                                    ng-model="currentAsset.category"
+                                    required
+                                >
+                                    <option value="">Select category</option>
+                                    <option value="Computers">Computers</option>
+                                    <option value="Laptops">Laptops</option>
+                                    <option value="Projectors">Projectors</option>
+                                    <option value="Printers">Printers</option>
+                                    <option value="Other Equipment">Other Equipment</option>
+                                </select>
+                                <small class="error-text"
+                                    ng-if="assetForm.category.$touched && assetForm.category.$error.required">
+                                    Please select a category.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quantity">Quantity *</label>
+                                <input
+                                    type="number"
+                                    id="quantity"
+                                    name="quantity"
+                                    class="form-control"
+                                    ng-model="currentAsset.quantity"
+                                    min="1"
+                                    step="1"
+                                    required
+                                >
+                                <small class="error-text"
+                                    ng-if="assetForm.quantity.$touched && assetForm.quantity.$invalid">
+                                    Enter a quantity of at least 1.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="condition">Condition *</label>
+                                <select
+                                    id="condition"
+                                    name="condition"
+                                    class="form-select"
+                                    ng-model="currentAsset.condition"
+                                    required
+                                >
+                                    <option value="">Select condition</option>
+                                    <option value="Excellent">Excellent</option>
+                                    <option value="Good">Good</option>
+                                    <option value="Fair">Fair</option>
+                                    <option value="Damaged">Damaged</option>
+                                </select>
+                                <small class="error-text"
+                                    ng-if="assetForm.condition.$touched && assetForm.condition.$error.required">
+                                    Please select a condition.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="status">Status *</label>
+                                <select
+                                    id="status"
+                                    name="status"
+                                    class="form-select"
+                                    ng-model="currentAsset.status"
+                                    required
+                                >
+                                    <option value="">Select status</option>
+                                    <option value="Available">Available</option>
+                                    <option value="Issued">Issued</option>
+                                    <option value="Under Maintenance">Under Maintenance</option>
+                                </select>
+                                <small class="error-text"
+                                    ng-if="assetForm.status.$touched && assetForm.status.$error.required">
+                                    Please select a status.
+                                </small>
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="secondary-button" ng-click="cancelForm()">
+                                Cancel
+                            </button>
+
+                            <button type="submit" class="primary-button"
+                                ng-disabled="assetForm.$invalid || saving">
+                                {{ saving ? 'Saving...' : (isEditing ? 'Update Asset' : 'Save Asset') }}
+                            </button>
+                        </div>
+
+                    </form>
+
+                </section>
+
+                <!-- Inventory Section -->
+                <section class="inventory-section" id="inventory">
+
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">ASSET OVERVIEW</p>
+                            <h2>Asset Inventory</h2>
+                            <p class="section-description">
+                                View and manage all registered equipment.
+                            </p>
+                        </div>
+
+                        <span class="record-count">
+                            {{ filteredAssets.length }} Records
+                        </span>
+                    </div>
+
+                    <!-- Search and Filters -->
+                    <div class="filter-bar">
+
+                        <div class="search-box">
+                            <span>⌕</span>
+                            <input
+                                type="text"
+                                ng-model="searchText"
+                                placeholder="Search by asset name or ID..."
+                            >
+                        </div>
+
+                        <select class="form-select filter-select"
+                            ng-model="selectedCategory">
+                            <option value="">All Categories</option>
+                            <option value="Computers">Computers</option>
+                            <option value="Laptops">Laptops</option>
+                            <option value="Projectors">Projectors</option>
+                            <option value="Printers">Printers</option>
+                            <option value="Other Equipment">Other Equipment</option>
+                        </select>
+
+                        <select class="form-select filter-select"
+                            ng-model="selectedStatus">
+                            <option value="">All Statuses</option>
+                            <option value="Available">Available</option>
+                            <option value="Issued">Issued</option>
+                            <option value="Under Maintenance">Under Maintenance</option>
+                        </select>
+
+                        <button class="secondary-button" ng-click="clearFilters()">
+                            Clear Filters
+                        </button>
+
+                    </div>
+
+                    <!-- Inventory Table -->
+                    <div class="table-container">
+
+                        <table class="table inventory-table">
+
+                            <thead>
+                                <tr>
+                                    <th>ASSET DETAILS</th>
+                                    <th>ASSET ID</th>
+                                    <th>CATEGORY</th>
+                                    <th>QUANTITY</th>
+                                    <th>CONDITION</th>
+                                    <th>STATUS</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr ng-repeat="asset in filteredAssets track by asset.id">
+
+                                    <td>
+                                        <div class="asset-name">{{ asset.name }}</div>
+                                        <small class="asset-subtitle">Institutional Equipment</small>
+                                    </td>
+
+                                    <td>
+                                        <span class="asset-id">{{ asset.assetId }}</span>
+                                    </td>
+
+                                    <td>{{ asset.category }}</td>
+
+                                    <td>
+                                        <span class="quantity-value">{{ asset.quantity }}</span>
+                                    </td>
+
+                                    <td>
+                                        <span class="condition-text"
+                                            ng-class="getConditionClass(asset.condition)">
+                                            {{ asset.condition }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="status-badge"
+                                            ng-class="getStatusClass(asset.status)">
+                                            {{ asset.status }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="action-button edit-button"
+                                                ng-click="editAsset(asset)"
+                                                title="Edit asset">
+                                                Edit
+                                            </button>
+
+                                            <button class="action-button delete-button"
+                                                ng-click="deleteAsset(asset.id)"
+                                                title="Delete asset">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+
+                                </tr>
+
+                                <tr ng-if="filteredAssets.length === 0 && !loading">
+                                    <td colspan="7" class="empty-state">
+                                        <div class="empty-icon">▤</div>
+                                        <strong>No assets found</strong>
+                                        <p>Try changing your search or filter criteria.</p>
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="table-footer">
+                        Showing {{ filteredAssets.length }} of {{ assets.length }} assets
+                    </div>
+
+                </section>
+
+                <!-- Footer -->
+                <footer class="page-footer">
+                    <span>© 2026 AssetTrack</span>
+                    <span>Institutional Inventory Management</span>
+                </footer>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+
+    <!-- Application Scripts -->
+    <script src="js/app.js"></script>
+    <script src="js/services/assetService.js"></script>
+    <script src="js/controllers/assetController.js"></script>
+
+</body>
+</html>
