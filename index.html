@@ -158,6 +158,14 @@
                         <p>Units requiring attention</p>
                     </div>
 
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <span class="summary-label">Damaged</span>
+                            <div class="summary-icon orange-icon">!</div>
+                        </div>
+                        <h2>{{ getConditionQuantity('Damaged') }}</h2>
+                        <p>Units marked as damaged</p>
+                    </div>
                 </section>
 
                 <!-- Asset Registration Form -->
@@ -364,6 +372,15 @@
                             <option value="Issued">Issued</option>
                             <option value="Under Maintenance">Under Maintenance</option>
                         </select>
+
+                        <select class="form-select filter-select"
+                            ng-model="selectedCondition">
+                        <option value="">All Conditions</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Fair">Fair</option>
+                        <option value="Damaged">Damaged</option>
+                    </select>
 
                         <button class="secondary-button" ng-click="clearFilters()">
                             Clear Filters

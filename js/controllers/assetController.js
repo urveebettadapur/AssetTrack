@@ -8,6 +8,7 @@ app.controller("assetController", function($scope, $timeout, assetService) {
     $scope.searchText = "";
     $scope.selectedCategory = "";
     $scope.selectedStatus = "";
+    $scope.selectedCondition = "";
 
     $scope.loading = false;
     $scope.saving = false;
@@ -53,73 +54,38 @@ app.controller("assetController", function($scope, $timeout, assetService) {
 
     // Load inventory data using GET request
 
-    $scope.loadAssets = function() {
+    
+$scope.loadAssets = function() {
 
-        $scope.loading = true;
-        $scope.apiError = "";
+    $scope.loading = true;
+    $scope.apiError = "";
 
-        assetService.getAssets()
-            .then(function(response) {
+    assetService.getAssets()
+        .then(function(response) {
 
-                $scope.assets = response.data.map(function(item, index) {
+            // Load actual asset records from JSON Server
+            $scope.assets = response.data;
 
-                    var categories = [
-                        "Computers",
-                        "Laptops",
-                        "Projectors",
-                        "Printers",
-                        "Other Equipment"
-                    ];
+            // Refresh the inventory table
+            $scope.updateFilteredAssets();
 
-                    var statuses = [
-                        "Available",
-                        "Issued",
-                        "Under Maintenance"
-                    ];
+        })
+        .catch(function(error) {
 
-                    var conditions = [
-                        "Excellent",
-                        "Good",
-                        "Fair"
-                    ];
+            $scope.apiError =
+                "Unable to load inventory data. Please try again.";
 
-                    return {
-                        id: item.id,
-                        name: "Institutional " + item.title
-                            .split(" ")
-                            .slice(0, 2)
-                            .join(" ")
-                            .replace(/\b\w/g, function(letter) {
-                                return letter.toUpperCase();
-                            }),
+            console.error("GET request failed:", error);
 
-                        assetId: "AST-" + String(item.id).padStart(3, "0"),
-                        category: categories[index % categories.length],
-                        quantity: (index % 5) + 1,
-                        condition: conditions[index % conditions.length],
-                        status: statuses[index % statuses.length]
-                    };
+        })
+        .finally(function() {
 
-                });
+            $scope.loading = false;
 
-                $scope.updateFilteredAssets();
+        });
 
-            })
-            .catch(function(error) {
+};
 
-                $scope.apiError =
-                    "Unable to load inventory data. Please check your internet connection and try again.";
-
-                console.error("GET request failed:", error);
-
-            })
-            .finally(function() {
-
-                $scope.loading = false;
-
-            });
-
-    };
 
     // Calculate total quantity of all assets
 
@@ -151,41 +117,65 @@ app.controller("assetController", function($scope, $timeout, assetService) {
         return total;
     };
 
+
+$scope.getConditionQuantity = function(condition) {
+
+    var total = 0;
+
+    angular.forEach($scope.assets, function(asset) {
+
+        if (asset.condition === condition) {
+            total += Number(asset.quantity) || 0;
+        }
+
+    });
+
+    return total;
+};
+
+
     // Update search and filter results
 
-    $scope.updateFilteredAssets = function() {
+    // Update search and filter results
+$scope.updateFilteredAssets = function() {
 
-        var search = ($scope.searchText || "").toLowerCase();
+    var search = ($scope.searchText || "").toLowerCase();
 
-        $scope.filteredAssets = $scope.assets.filter(function(asset) {
+    $scope.filteredAssets = $scope.assets.filter(function(asset) {
 
-            var matchesSearch =
-                asset.name.toLowerCase().includes(search) ||
-                asset.assetId.toLowerCase().includes(search);
+        var matchesSearch =
+            asset.name.toLowerCase().includes(search) ||
+            asset.assetId.toLowerCase().includes(search);
 
-            var matchesCategory =
-                !$scope.selectedCategory ||
-                asset.category === $scope.selectedCategory;
+        var matchesCategory =
+            !$scope.selectedCategory ||
+            asset.category === $scope.selectedCategory;
 
-            var matchesStatus =
-                !$scope.selectedStatus ||
-                asset.status === $scope.selectedStatus;
+        var matchesStatus =
+            !$scope.selectedStatus ||
+            asset.status === $scope.selectedStatus;
 
-            return matchesSearch && matchesCategory && matchesStatus;
+        var matchesCondition =
+            !$scope.selectedCondition ||
+            asset.condition === $scope.selectedCondition;
 
-        });
+        return matchesSearch &&
+               matchesCategory &&
+               matchesStatus &&
+               matchesCondition;
 
-    };
+    });
+
+};
 
     // Automatically update filters when values change
 
     $scope.$watchGroup(
-        ["searchText", "selectedCategory", "selectedStatus", "assets"],
-        function() {
-            $scope.updateFilteredAssets();
-        }
-    );
-
+    ["searchText", "selectedCategory", "selectedStatus", "selectedCondition", "assets"],
+    function() {
+        $scope.updateFilteredAssets();
+    }
+);
     // Clear all filters
 
     $scope.clearFilters = function() {
@@ -193,6 +183,7 @@ app.controller("assetController", function($scope, $timeout, assetService) {
         $scope.searchText = "";
         $scope.selectedCategory = "";
         $scope.selectedStatus = "";
+        $scope.selectedCondition = "";
 
     };
 
@@ -251,75 +242,64 @@ app.controller("assetController", function($scope, $timeout, assetService) {
 
     // Add or update an asset
 
-    $scope.saveAsset = function() {
+    
+$scope.saveAsset = function() {
 
-        if ($scope.assetForm.$invalid || $scope.saving) {
-            return;
-        }
+    if (!$scope.assetForm ||
+        $scope.assetForm.$invalid ||
+        $scope.saving) {
+        return;
+    }
 
-        var asset = angular.copy($scope.currentAsset);
+    var asset = angular.copy($scope.currentAsset);
 
-        asset.assetId = asset.assetId.trim();
-        asset.name = asset.name.trim();
+    asset.assetId = asset.assetId.trim();
+    asset.name = asset.name.trim();
 
-        if (isDuplicateAssetId(asset.assetId, $scope.isEditing ? asset.id : null)) {
+    if (isDuplicateAssetId(asset.assetId, $scope.isEditing ? asset.id : null)) {
 
-            $scope.apiError = "An asset with this ID already exists.";
-            return;
+        $scope.apiError = "An asset with this ID already exists.";
+        return;
 
-        }
+    }
 
-        $scope.apiError = "";
+    $scope.apiError = "";
+    $scope.saving = true;
 
-        // Update an existing asset
+    // Update an existing asset using PUT
+    if ($scope.isEditing) {
 
-        if ($scope.isEditing) {
-
-            var index = $scope.assets.findIndex(function(item) {
-                return item.id === asset.id;
-            });
-
-            if (index !== -1) {
-
-                $scope.assets[index] = asset;
-
-                $scope.assets = $scope.assets.slice();
-
-                showSuccessMessage("Asset updated successfully!");
-
-            }
-
-            $scope.cancelForm();
-            return;
-
-        }
-
-        // Create a new asset using POST request
-
-        $scope.saving = true;
-
-        assetService.createAsset(asset)
+        assetService.updateAsset(asset)
             .then(function(response) {
 
-                asset.id = getNextId();
+                var updatedAsset = response.data;
 
-                $scope.assets.push(asset);
+                var index = $scope.assets.findIndex(function(item) {
+                    return String(item.id) === String(updatedAsset.id);
+                });
 
-                $scope.assets = $scope.assets.slice();
+                if (index !== -1) {
+
+                    $scope.assets[index] = updatedAsset;
+                    $scope.assets = $scope.assets.slice();
+
+                }
+
+                $scope.updateFilteredAssets();
 
                 $scope.cancelForm();
 
-                showSuccessMessage("Asset registered successfully!");
+                showSuccessMessage("Asset updated successfully!");
 
-                console.log("POST request successful:", response.data);
+                console.log("PUT request successful:", response.data);
 
             })
             .catch(function(error) {
 
                 $scope.apiError =
-                    "Unable to register the asset through the API. Please try again.";
+                    "Unable to update the asset. Please try again.";
 
-                console.error("POST request failed:", error);
+                console.error("PUT request failed:", error);
 
             })
             .finally(function() {
@@ -328,7 +308,44 @@ app.controller("assetController", function($scope, $timeout, assetService) {
 
             });
 
-    };
+        return;
+    }
+
+    // Create a new asset using POST
+    assetService.createAsset(asset)
+        .then(function(response) {
+
+            // Use the ID generated by JSON Server
+            var savedAsset = response.data;
+
+            $scope.assets.push(savedAsset);
+
+            $scope.assets = $scope.assets.slice();
+
+            $scope.updateFilteredAssets();
+
+            $scope.cancelForm();
+
+            showSuccessMessage("Asset registered successfully!");
+
+            console.log("POST request successful:", response.data);
+
+        })
+        .catch(function(error) {
+
+            $scope.apiError =
+                "Unable to register the asset through the API. Please try again.";
+
+            console.error("POST request failed:", error);
+
+        })
+        .finally(function() {
+
+            $scope.saving = false;
+
+        });
+
+};
 
     // Edit an existing asset
 
@@ -359,23 +376,45 @@ app.controller("assetController", function($scope, $timeout, assetService) {
 
     // Delete an asset
 
-    $scope.deleteAsset = function(id) {
+    
+$scope.deleteAsset = function(id) {
 
-        var confirmed = window.confirm(
-            "Are you sure you want to delete this asset?"
-        );
+    var confirmed = window.confirm(
+        "Are you sure you want to delete this asset?"
+    );
 
-        if (!confirmed) {
-            return;
-        }
+    if (!confirmed) {
+        return;
+    }
 
-        $scope.assets = $scope.assets.filter(function(asset) {
-            return asset.id !== id;
+    $scope.apiError = "";
+
+    // Send DELETE request to the API
+    assetService.deleteAsset(id)
+        .then(function() {
+
+            // Remove the asset after successful deletion
+            $scope.assets = $scope.assets.filter(function(asset) {
+                return String(asset.id) !== String(id);
+            });
+
+            $scope.updateFilteredAssets();
+
+            showSuccessMessage("Asset deleted successfully!");
+
+            console.log("DELETE request successful. Asset ID:", id);
+
+        })
+        .catch(function(error) {
+
+            $scope.apiError =
+                "Unable to delete the asset. Please try again.";
+
+            console.error("DELETE request failed:", error);
+
         });
 
-        showSuccessMessage("Asset deleted successfully!");
-
-    };
+};
 
     // Get CSS class for asset status
 

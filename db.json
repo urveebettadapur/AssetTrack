@@ -1,0 +1,49 @@
+{
+  "assets": [
+    {
+      "id": "1",
+      "name": "Dell Latitude Laptop",
+      "assetId": "AST-001",
+      "category": "Laptops",
+      "quantity": 12,
+      "condition": "Good",
+      "status": "Available"
+    },
+    {
+      "id": "2",
+      "name": "HP LaserJet Printer",
+      "assetId": "AST-002",
+      "category": "Printers",
+      "quantity": 5,
+      "condition": "Excellent",
+      "status": "Available"
+    },
+    {
+      "id": "3",
+      "name": "Projector Epson",
+      "assetId": "AST-003",
+      "category": "Projectors",
+      "quantity": 3,
+      "condition": "Fair",
+      "status": "Issued"
+    },
+    {
+      "id": "4",
+      "name": "Office Desktop",
+      "assetId": "AST-004",
+      "category": "Desktops",
+      "quantity": 8,
+      "condition": "Damaged",
+      "status": "Under Maintenance"
+    },
+    {
+      "id": "5",
+      "name": "Cisco Network Switch",
+      "assetId": "AST-005",
+      "category": "Networking",
+      "quantity": 6,
+      "condition": "Good",
+      "status": "Available"
+    }
+  ]
+}

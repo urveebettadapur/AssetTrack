@@ -1,28 +1,30 @@
 app.service("assetService", function($http) {
 
-    var apiUrl = "https://jsonplaceholder.typicode.com/posts";
+    var apiUrl = "http://localhost:3000/assets";
 
-    // GET request: Fetch inventory data
+    // Fetch all assets
     this.getAssets = function() {
-        return $http.get(apiUrl + "?_limit=8");
+        return $http.get(apiUrl);
     };
 
-    // POST request: Create a new asset
+    // Register a new asset
     this.createAsset = function(asset) {
+        return $http.post(apiUrl, asset);
+    };
 
-        var requestData = {
-            title: asset.name,
-            body: JSON.stringify({
-                assetId: asset.assetId,
-                category: asset.category,
-                quantity: asset.quantity,
-                condition: asset.condition,
-                status: asset.status
-            }),
-            userId: 1
-        };
+    // Update an existing asset
+    this.updateAsset = function(asset) {
+        return $http.put(
+            apiUrl + "/" + encodeURIComponent(asset.id),
+            asset
+        );
+    };
 
-        return $http.post(apiUrl, requestData);
+    // Delete an asset
+    this.deleteAsset = function(id) {
+        return $http.delete(
+            apiUrl + "/" + encodeURIComponent(id)
+        );
     };
 
 });
